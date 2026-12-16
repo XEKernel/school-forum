@@ -145,14 +145,15 @@
 
 .tab-btn {
   flex: 1;
-  padding: 14px 20px;
+  padding: 12px 6px;
   text-align: center;
   cursor: pointer;
   font-weight: 600;
   color: var(--text-light);
   border-radius: var(--radius-md);
   transition: var(--transition);
-  font-size: 15px;
+  font-size: 14px;
+  white-space: nowrap;
   position: relative;
 }
 
