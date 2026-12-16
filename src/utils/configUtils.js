@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { DEFAULT_FORUM_TYPE, isValidForumType, getInitialForumType } = require('../config/forumTypes');
 
 // 直接定义数据目录路径，避免循环依赖
 const DATA_DIR = path.join(__dirname, '../../data/');
@@ -32,6 +33,13 @@ const SELF_DESTRUCT_LEVELS = {
 const DEFAULT_CONFIG = {
   // 管理员列表（安全：不再内置任何公共 QQ/账号默认值；首次部署必须显式添加管理员 UUID）
   adminUsers: [],
+
+  // 论坛类型（部署时可通过环境变量 FORUM_TYPE 指定初始值；后台切换前会自动备份）
+  forum: {
+    type: DEFAULT_FORUM_TYPE, // campus(校园论坛) | tech(技术论坛) | community(综合社区)
+    siteName: '',             // 留空则使用类型预设名
+    lastSwitch: null          // 最近一次切换记录 { from, to, at, by, backupPath }
+  },
   
   // 运行模式配置
   runMode: {
@@ -143,8 +151,12 @@ const DEFAULT_CONFIG = {
 function initConfig() {
   try {
     if (!fs.existsSync(CONFIG_FILE)) {
-      writeConfig(DEFAULT_CONFIG);
-      console.log('配置文件已创建:', CONFIG_FILE);
+      // 首次部署：优先采用环境变量 FORUM_TYPE 指定的论坛类型
+      const initial = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      initial.forum.type = getInitialForumType();
+      initial.forum.siteName = (process.env.FORUM_SITE_NAME || '').trim();
+      writeConfig(initial);
+      console.log('配置文件已创建:', CONFIG_FILE, '（论坛类型:', initial.forum.type, '）');
     }
   } catch (error) {
     console.error('初始化配置文件失败:', error);
@@ -248,6 +260,11 @@ function mergePlainObjects(base, overlay) {
 function mergeWithDefaults(config) {
   return {
     adminUsers: config.adminUsers || DEFAULT_CONFIG.adminUsers,
+    forum: {
+      type: isValidForumType(config.forum?.type) ? config.forum.type : getInitialForumType(),
+      siteName: config.forum?.siteName || '',
+      lastSwitch: config.forum?.lastSwitch || null
+    },
     runMode: {
       current: config.runMode?.current || DEFAULT_CONFIG.runMode.current,
       maintenanceMessage: config.runMode?.maintenanceMessage || DEFAULT_CONFIG.runMode.maintenanceMessage,

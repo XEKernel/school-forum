@@ -42,12 +42,13 @@
       <!-- 右侧表单区域 -->
       <div class="login-form-area">
         <div class="form-header">
-          <h2 class="form-title">加入校园论坛</h2>
-          <p class="form-subtitle">登录或注册账号，开始您的校园交流之旅</p>
+          <h2 class="form-title" id="login-title">加入校园论坛</h2>
+          <p class="form-subtitle" id="login-subtitle">登录或注册账号，开始您的校园交流之旅</p>
         </div>
 
         <div class="form-tabs">
           <div class="tab-btn active" data-tab="login">用户登录</div>
+          <div class="tab-btn" data-tab="qr-login">扫码登录</div>
           <div class="tab-btn" data-tab="register">用户注册</div>
           <div class="tab-btn admin-tab" data-tab="admin-login">管理员登录</div>
         </div>
@@ -83,6 +84,18 @@
           <button id="confirm-login" class="login-button">立即登录</button>
           <div class="form-footer-links">
             <a href="forgot-password.html" class="forgot-password-link"><i class="fas fa-key"></i> 忘记密码？</a>
+          </div>
+        </div>
+
+        <!-- 扫码登录 -->
+        <div id="qr-login-form" class="form-section">
+          <div class="qr-login-box">
+            <div id="qr-login-image-wrap">
+              <img id="qr-login-image" alt="扫码登录二维码" style="display:none;">
+            </div>
+            <p id="qr-login-status">正在生成二维码...</p>
+            <button type="button" id="qr-login-refresh" class="login-button">刷新二维码</button>
+            <p class="qr-login-hint">打开手机 App，进入「扫一扫」扫描上方二维码，并在 App 上确认登录</p>
           </div>
         </div>
 
@@ -183,7 +196,7 @@
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="form-row" id="campus-profile-fields">
             <div class="form-group">
               <label for="school-register">学校名称</label>
               <select id="school-register" required>
@@ -206,6 +219,8 @@
               </select>
             </div>
           </div>
+
+          <div id="forum-type-fields" class="forum-type-fields" style="display:none;"></div>
 
           <button id="confirm-register" class="login-button">立即注册</button>
         </div>

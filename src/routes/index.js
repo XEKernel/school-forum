@@ -17,6 +17,8 @@ const blacklistRoutes = require('./blacklistRoutes');
 const runModeRoutes = require('./runModeRoutes');
 const announcementRoutes = require('./announcementRoutes');
 const categoryRoutes = require('./categoryRoutes');
+const forumTypeRoutes = require('./forumTypeRoutes');
+const qrLoginRoutes = require('./qrLoginRoutes');
 
 // 向后兼容：将旧路径重定向到 /api 前缀
 router.use((req, res, next) => {
@@ -52,6 +54,8 @@ router.use('/api', blacklistRoutes);
 router.use('/api', runModeRoutes);
 router.use('/api', announcementRoutes);
 router.use('/api', categoryRoutes);
+router.use('/api', forumTypeRoutes);
+router.use('/api', qrLoginRoutes);
 
 // 健康检查路由
 router.get('/health', (req, res) => {

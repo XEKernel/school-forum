@@ -574,6 +574,27 @@
                 </button>
             </div>
             <div class="config-container">
+                <div class="config-section" id="forum-type-section">
+                    <h3><i class="fas fa-shapes"></i> 论坛类型</h3>
+                    <div class="config-content">
+                        <p class="forum-type-warning" style="margin-bottom:12px;color:#b45309;background:rgba(245,158,11,.12);padding:10px 12px;border-radius:4px;font-size:13px;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            不同类型的论坛使用不同的用户资料字段与默认栏目。切换前系统会<b>自动全量备份</b>当前数据库与配置到 <code>~/school-forum-backups/</code>，备份成功后才执行切换；已有数据不会被删除。
+                        </p>
+                        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;">
+                            <span>当前类型：<strong id="forum-type-current">-</strong></span>
+                            <select id="forum-type-select" class="config-input" style="min-width:180px;max-width:220px;"></select>
+                            <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+                                <input type="checkbox" id="forum-type-seed"> 栏目为空时创建该类型默认栏目
+                            </label>
+                            <button class="action-btn btn-warning" data-action="adminManager.switchForumType">
+                                <i class="fas fa-exchange-alt"></i> 切换类型
+                            </button>
+                        </div>
+                        <p id="forum-type-desc" style="font-size:13px;color:#6b7280;line-height:1.7;"></p>
+                        <p id="forum-type-last" style="font-size:12px;color:#6b7280;margin-top:8px;"></p>
+                    </div>
+                </div>
                 <div class="config-section run-mode-section">
                     <h3><i class="fas fa-server"></i> 运行模式控制</h3>
                     <div class="config-content">

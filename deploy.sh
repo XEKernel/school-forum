@@ -890,8 +890,27 @@ EOF
     # --- 收集 data/config.json 配置 ---
     local admin_users_json="[]"
     local schools_json="[]"
+    # 论坛类型：部署时选择（也可用环境变量 FORUM_TYPE=campus|tech|community 指定）
+    local forum_type="${FORUM_TYPE:-campus}"
+    case "$forum_type" in
+        campus|tech|community) ;;
+        *) forum_type="campus" ;;
+    esac
 
     if [[ "$overwrite_config" == "true" ]] && is_interactive && [[ "$do_interactive_config" == "true" ]]; then
+        print_section "论坛类型"
+        log_info "1) 校园论坛（学校 / 入学年份 / 班级）"
+        log_info "2) 技术论坛（职业角色 / 技术栈 / 所属组织）"
+        log_info "3) 综合社区（所在城市 / 兴趣标签）"
+        local forum_choice=""
+        prompt_read forum_choice "请选择论坛类型 [1-3，默认 1]: " "1"
+        case "$forum_choice" in
+            2) forum_type="tech" ;;
+            3) forum_type="community" ;;
+            *) forum_type="campus" ;;
+        esac
+        log_info "已选择论坛类型: $forum_type（部署后可在管理后台切换，切换前会自动全量备份）"
+
         print_section "管理员配置"
         # 安全：QQ 可被注册/改绑，不能作为管理员授权来源。部署完成后用
         # `node scripts/promote-admin.js <QQ或用户ID>` 把已注册账号提升为管理员。
@@ -982,6 +1001,9 @@ EOF
         (umask 077; cat > data/config.json <<EOF
 {
   "adminUsers": $admin_users_json,
+  "forum": {
+    "type": "$forum_type"
+  },
   "mongodb": {
     "uri": "$esc_mongodb_uri",
     "username": "$mongodb_username",

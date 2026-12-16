@@ -2,6 +2,8 @@
 const state = {
   currentUser: null,
   schools: [], // 存储学校配置
+  forum: null, // 当前论坛类型配置（来自 /api/config/public）
+  qr: null, // 扫码登录会话状态
   captchaKeys: { login: null, register: null, admin: null } // 图形验证码 key
 };
 
@@ -35,6 +37,9 @@ const dom = {
 
 // 初始化函数
 document.addEventListener('DOMContentLoaded', () => {
+  // 加载当前论坛类型（决定是否显示校园字段）
+  loadForumConfig();
+
   // 先加载学校配置，再初始化年份选项
   loadSchoolsConfig().then(() => {
     // 学校配置加载完成后，初始化入学年份选项
@@ -97,6 +102,62 @@ async function qqLoginStart() {
       btn.innerHTML = '<i class="fab fa-qq"></i> QQ 快捷登录';
     }
   }
+}
+
+// 加载当前论坛类型配置
+async function loadForumConfig() {
+  try {
+    const resp = await fetch('/api/config/public');
+    const data = await resp.json();
+    if (data && data.success && data.config && data.config.forum) {
+      state.forum = data.config.forum;
+      applyForumTypeUI();
+    }
+  } catch (e) {
+    // 回退为校园类型（保持现有表单不变）
+    console.warn('加载论坛类型配置失败，使用默认校园模式:', e.message);
+  }
+}
+
+// 根据论坛类型切换注册表单字段
+function applyForumTypeUI() {
+  const forum = state.forum;
+  if (!forum) return;
+  const campus = document.getElementById('campus-profile-fields');
+  const dyn = document.getElementById('forum-type-fields');
+  const title = document.getElementById('login-title');
+  const sub = document.getElementById('login-subtitle');
+  if (title) title.textContent = '加入' + (forum.siteName || forum.name || '论坛');
+  if (sub) sub.textContent = '登录或注册账号，开始您的' + (forum.tagline || forum.name || '社区') + '之旅';
+
+  if (forum.isCampus) {
+    if (campus) campus.style.display = '';
+    if (dyn) { dyn.style.display = 'none'; dyn.innerHTML = ''; }
+    return;
+  }
+
+  // 非校园类型：隐藏校园字段，渲染该类型的动态资料字段
+  if (campus) campus.style.display = 'none';
+  if (!dyn) return;
+  dyn.style.display = '';
+  dyn.innerHTML = '';
+  const fields = (forum.profileFields || []).filter(f => !f.legacy);
+  fields.forEach(f => {
+    const group = document.createElement('div');
+    group.className = 'form-group';
+    const label = document.createElement('label');
+    label.setAttribute('for', 'forum-field-' + f.key);
+    label.textContent = f.label + (f.required ? ' *' : '');
+    const input = document.createElement('input');
+    input.type = f.type === 'number' ? 'number' : 'text';
+    input.id = 'forum-field-' + f.key;
+    input.setAttribute('data-forum-field', f.key);
+    if (f.placeholder) input.placeholder = f.placeholder;
+    if (f.required) input.required = true;
+    group.appendChild(label);
+    group.appendChild(input);
+    dyn.appendChild(group);
+  });
 }
 
 // 加载学校配置
@@ -308,9 +369,10 @@ function setupEventListeners() {
       tab.classList.add('active');
       
       // 隐藏所有表单
-      document.getElementById('login-form').classList.remove('active');
-      document.getElementById('register-form').classList.remove('active');
-      document.getElementById('admin-login-form').classList.remove('active');
+      ['login-form', 'register-form', 'admin-login-form', 'qr-login-form'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
       
       // 显示对应表单
       if (tab.dataset.tab === 'login') {
@@ -319,12 +381,22 @@ function setupEventListeners() {
         document.getElementById('register-form').classList.add('active');
       } else if (tab.dataset.tab === 'admin-login') {
         document.getElementById('admin-login-form').classList.add('active');
+      } else if (tab.dataset.tab === 'qr-login') {
+        const qf = document.getElementById('qr-login-form');
+        if (qf) qf.classList.add('active');
       }
 
-      // QQ 快捷登录仅在用户登录/注册 tab 显示（管理员 tab 隐藏）
+      // 扫码 tab 开始生成/轮询；离开则停止
+      if (tab.dataset.tab === 'qr-login') {
+        startQrLogin();
+      } else {
+        stopQrLogin();
+      }
+
+      // QQ 快捷登录仅在用户登录/注册 tab 显示（管理员/扫码 tab 隐藏）
       const qqSection = document.getElementById('qq-login-section');
       if (qqSection) {
-        qqSection.style.display = (tab.dataset.tab === 'admin-login') ? 'none' : '';
+        qqSection.style.display = (tab.dataset.tab === 'login' || tab.dataset.tab === 'register') ? '' : 'none';
       }
     });
   });
@@ -337,6 +409,12 @@ function setupEventListeners() {
   // 注册确认按钮
   if (dom.registerBtn) {
     dom.registerBtn.addEventListener('click', registerUser);
+  }
+
+  // 扫码登录刷新按钮
+  const qrRefresh = document.getElementById('qr-login-refresh');
+  if (qrRefresh) {
+    qrRefresh.addEventListener('click', startQrLogin);
   }
 
   // 获取验证码按钮
@@ -732,9 +810,25 @@ async function registerUser() {
     return;
   }
   
-  if (!school || !enrollmentYear || !className) {
-    showNotification('请选择学校、入学年份和班级', 'error');
-    return;
+  // 按论坛类型校验注册资料
+  const isCampusForum = !state.forum || state.forum.isCampus !== false;
+  let profileExtra = {};
+  if (isCampusForum) {
+    if (!school || !enrollmentYear || !className) {
+      showNotification('请选择学校、入学年份和班级', 'error');
+      return;
+    }
+  } else {
+    const fields = (state.forum.profileFields || []).filter(f => !f.legacy);
+    for (const f of fields) {
+      const el = document.querySelector('[data-forum-field="' + f.key + '"]');
+      const val = el ? el.value.trim() : '';
+      if (f.required && !val) {
+        showNotification('请填写' + f.label, 'error');
+        return;
+      }
+      if (val) profileExtra[f.key] = val;
+    }
   }
   
   if (dom.registerBtn) {
@@ -757,6 +851,7 @@ async function registerUser() {
         school,
         enrollmentYear,
         className,
+        profileExtra,
         birthday,
         gender,
         captchaId,
@@ -1119,3 +1214,108 @@ function showNotification(message, type = 'info') {
   }
 }
 
+
+// ==================== 扫码登录 ====================
+let qrPollTimer = null;
+
+function stopQrLogin() {
+  if (qrPollTimer) {
+    clearInterval(qrPollTimer);
+    qrPollTimer = null;
+  }
+  if (state.qr) state.qr.active = false;
+  state.qr = null;
+}
+
+async function startQrLogin() {
+  stopQrLogin();
+  const img = document.getElementById('qr-login-image');
+  const statusEl = document.getElementById('qr-login-status');
+  if (statusEl) statusEl.textContent = '正在生成二维码...';
+  if (img) img.style.display = 'none';
+  try {
+    const resp = await fetch('/api/auth/qr-login/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      throw new Error((data && data.message) || '生成二维码失败');
+    }
+    state.qr = { id: data.id, secret: data.secret, active: true };
+    if (img) {
+      img.src = data.qrDataUrl;
+      img.style.display = '';
+    }
+    if (statusEl) statusEl.textContent = '请使用手机 App 扫一扫扫描二维码';
+    qrPollTimer = setInterval(pollQrLogin, 2000);
+  } catch (error) {
+    console.error('生成扫码登录二维码失败:', error);
+    if (statusEl) statusEl.textContent = error.message || '生成二维码失败，请点击刷新';
+  }
+}
+
+async function pollQrLogin() {
+  const q = state.qr;
+  if (!q || !q.active) return;
+  const statusEl = document.getElementById('qr-login-status');
+  try {
+    const resp = await fetch('/api/auth/qr-login/' + encodeURIComponent(q.id) + '/status');
+    const data = await resp.json();
+    if (!resp.ok || !data.success) return;
+    const st = data.status;
+    if (st === 'pending') {
+      return;
+    }
+    if (st === 'scanned') {
+      if (statusEl) statusEl.textContent = '已扫描，请在手机 App 上确认登录' + (data.scannerName ? '（' + data.scannerName + '）' : '');
+      return;
+    }
+    if (st === 'confirmed') {
+      if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null; }
+      if (statusEl) statusEl.textContent = '已确认，正在登录...';
+      await exchangeQrLogin();
+      return;
+    }
+    if (st === 'cancelled' || st === 'expired' || st === 'consumed') {
+      stopQrLogin();
+      if (statusEl) {
+        statusEl.textContent = st === 'cancelled'
+          ? '已取消登录，请刷新二维码'
+          : (st === 'expired' ? '二维码已过期，请刷新' : '二维码已使用，请刷新');
+      }
+      if (img) img.style.display = 'none';
+    }
+  } catch (error) {
+    // 轮询失败不打断，下次继续
+  }
+}
+
+async function exchangeQrLogin() {
+  const q = state.qr;
+  const statusEl = document.getElementById('qr-login-status');
+  if (!q) return;
+  try {
+    const resp = await fetch('/api/auth/qr-login/' + encodeURIComponent(q.id) + '/exchange', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: q.secret })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      throw new Error((data && data.message) || '登录失败');
+    }
+    const userData = data.user;
+    if (data.isAdmin) userData.isAdmin = true;
+    state.currentUser = userData;
+    localStorage.setItem('forumUser', JSON.stringify(userData));
+    stopQrLogin();
+    showNotification(`欢迎回来，${userData.username}！正在跳转...`, 'success');
+    setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+  } catch (error) {
+    console.error('扫码登录换取令牌失败:', error);
+    if (statusEl) statusEl.textContent = error.message || '登录失败，请刷新二维码';
+    stopQrLogin();
+  }
+}

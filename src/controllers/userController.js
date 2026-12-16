@@ -410,13 +410,31 @@ const userController = {
   // 用户注册
   async register(req, res) {
     try {
-      const { qq, username, password, email, verificationCode, school, enrollmentYear, className, birthday, gender } = req.body;
+      const { qq, username, password, email, verificationCode, school, enrollmentYear, className, birthday, gender, profileExtra } = req.body;
+
+      // 论坛类型：校园类型沿用 school/enrollmentYear/className 字段；
+      // 其他类型（tech/community）使用 profileExtra 动态字段，不要求学校信息。
+      const { readConfig } = require('../utils/configUtils');
+      const { isValidForumType, validateProfileExtra } = require('../config/forumTypes');
+      const cfgForumType = readConfig().forum?.type;
+      const forumType = isValidForumType(cfgForumType) ? cfgForumType : 'campus';
+      const isCampusForum = forumType === 'campus';
 
       // 注：图形验证码已在发送邮箱验证码时校验过（一次性消费），
       // 此处不再重复校验，否则注册提交必然报"验证码已过期"
 
-      // 验证输入
-      const validationErrors = validateUserInput(req.body);
+      // 校验当前论坛类型的扩展资料（非校园类型）
+      let sanitizedProfileExtra = {};
+      if (!isCampusForum) {
+        const extraCheck = validateProfileExtra(forumType, profileExtra);
+        if (!extraCheck.ok) {
+          return res.status(400).json(generateErrorResponse(extraCheck.errors[0]));
+        }
+        sanitizedProfileExtra = extraCheck.sanitized;
+      }
+
+      // 验证输入（校园类型才要求学校/入学年份/班级）
+      const validationErrors = validateUserInput(req.body, isCampusForum);
       if (validationErrors.length > 0) {
         logger.logWarn('用户注册失败：验证错误', { qq, username, errors: validationErrors });
         return res.status(400).json(generateErrorResponse(validationErrors[0]));
@@ -432,11 +450,13 @@ const userController = {
       if (!isValidUsername(username)) {
         return res.status(400).json(generateErrorResponse('用户名格式不正确：2-20位中文、字母、数字或下划线'));
       }
-      if (!isValidSchoolName(school)) {
-        return res.status(400).json(generateErrorResponse('学校名称格式不正确：2-50个字符，不能包含 < > " \' ` \\ 等特殊字符'));
-      }
-      if (!isValidClassName(className)) {
-        return res.status(400).json(generateErrorResponse('班级格式不正确：1-30个字符，不能包含 < > " \' ` \\ 等特殊字符'));
+      if (isCampusForum) {
+        if (!isValidSchoolName(school)) {
+          return res.status(400).json(generateErrorResponse('学校名称格式不正确：2-50个字符，不能包含 < > " \' ` \\ 等特殊字符'));
+        }
+        if (!isValidClassName(className)) {
+          return res.status(400).json(generateErrorResponse('班级格式不正确：1-30个字符，不能包含 < > " \' ` \\ 等特殊字符'));
+        }
       }
 
       // 性别枚举校验（防止非法值直撞 Mongoose 枚举约束，最终返回 500）
@@ -488,10 +508,12 @@ const userController = {
       const hashedPassword = await hashPassword(password);
 
       // 入学年份缺省/非法时默认当前年份（客户端只需传班级，年级由服务端按入学时间计算）
-      const year = enrollmentYear ? (parseInt(enrollmentYear, 10) || new Date().getFullYear()) : new Date().getFullYear();
+      const year = isCampusForum
+        ? (enrollmentYear ? (parseInt(enrollmentYear, 10) || new Date().getFullYear()) : new Date().getFullYear())
+        : 0;
 
-      // 计算当前年级
-      const currentGrade = calculateCurrentGrade(year);
+      // 计算当前年级（仅校园类型）
+      const currentGrade = isCampusForum ? calculateCurrentGrade(year) : '';
 
       const newUser = {
         id: uuidv4(),
@@ -500,10 +522,11 @@ const userController = {
         email: email.toLowerCase(), // 统一转为小写存储
         password: hashedPassword,
         passwordChangedAt: new Date(), // 密码变更基准：注册时初始化为当前时间
-        school,
+        school: isCampusForum ? school : '',
         enrollmentYear: year,
-        className,
+        className: isCampusForum ? className : '',
         grade: currentGrade,
+        profileExtra: isCampusForum ? {} : sanitizedProfileExtra,
         birthday: birthday || null,
         gender: gender || '',
         createdAt: new Date().toISOString(),
@@ -889,7 +912,7 @@ const userController = {
     try {
       // 安全：仅允许修改自己的资料
       const userId = req.user.id;
-      const { currentPassword, newPassword, username, settings, school, enrollmentYear, className, birthday, gender, signature } = req.body;
+      const { currentPassword, newPassword, username, settings, school, enrollmentYear, className, birthday, gender, signature, profileExtra } = req.body;
       
       const user = await getUserById(userId);
       
@@ -996,6 +1019,22 @@ const userController = {
         }
         const currentSettings = user.settings || {};
         updateData.settings = { ...currentSettings, ...updateData.settings, signature: signature || '' };
+      }
+
+      // 更新论坛类型扩展资料（非校园类型：tech/community 等动态字段）
+      if (profileExtra !== undefined && profileExtra !== null && typeof profileExtra === 'object') {
+        const { readConfig } = require('../utils/configUtils');
+        const { isValidForumType, validateProfileExtra, sanitizeProfileExtra } = require('../config/forumTypes');
+        const cfgType = readConfig().forum?.type;
+        const forumType = isValidForumType(cfgType) ? cfgType : 'campus';
+        if (forumType !== 'campus') {
+          const mergedExtra = { ...(user.profileExtra || {}), ...profileExtra };
+          const extraCheck = validateProfileExtra(forumType, mergedExtra);
+          if (!extraCheck.ok) {
+            return res.status(400).json(generateErrorResponse(extraCheck.errors[0]));
+          }
+          updateData.profileExtra = sanitizeProfileExtra(forumType, extraCheck.sanitized);
+        }
       }
 
       // 更新头像（如果上传了新头像文件）

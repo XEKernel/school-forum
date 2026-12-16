@@ -16,6 +16,7 @@ const Blacklist = require('./Blacklist');
 const Announcement = require('./Announcement');
 const Category = require('./Category');
 const CategoryApplication = require('./CategoryApplication');
+const QrLogin = require('./QrLogin');
 
 // ===================== MongoDB 事件监听 =====================
 mongoose.connection.on('connected', () => {
@@ -88,5 +89,6 @@ module.exports = {
   Blacklist,
   Announcement,
   Category,
-  CategoryApplication
+  CategoryApplication,
+  QrLogin
 };

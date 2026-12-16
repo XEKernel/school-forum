@@ -40,13 +40,15 @@ function calculateCurrentGrade(enrollmentYear) {
 }
 
 // 验证用户输入 - 使用最新配置
-function validateUserInput(userData) {
+function validateUserInput(userData, requireCampusFields = true) {
   const { qq, username, password, school, enrollmentYear, className } = userData;
   const contentLimits = getContentLimits();
   
   const errors = [];
   
-  if (!qq || !username || !password || !school || !enrollmentYear || !className) {
+  const baseMissing = !qq || !username || !password;
+  const campusMissing = requireCampusFields && (!school || !enrollmentYear || !className);
+  if (baseMissing || campusMissing) {
     errors.push('请填写所有必填字段');
   }
   

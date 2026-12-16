@@ -393,6 +393,7 @@ fetchWithTimeout: function(url, options = {}) {
                 this.loadConfig();
                 this.loadAdmins();
                 this.loadRunMode();
+                this.loadForumTypes();
                 break;
             case 'reports':
                 this.loadReports();
@@ -1338,6 +1339,99 @@ loadBannedUsers: async function() {
     },
 
     // 加载配置
+    // 加载论坛类型列表与当前类型
+    loadForumTypes: async function() {
+        try {
+            const response = await this.fetchWithTimeout('/admin/forum-types');
+            const data = await response.json();
+            if (!data.success) throw new Error(data.message || '加载论坛类型失败');
+            const types = data.types || [];
+            const current = data.current;
+            this.state.forumTypes = types;
+            this.state.currentForumType = current;
+
+            const currentEl = document.getElementById('forum-type-current');
+            const select = document.getElementById('forum-type-select');
+            const desc = document.getElementById('forum-type-desc');
+            const cur = types.find(t => t.id === current);
+            if (currentEl) currentEl.textContent = cur ? cur.name : current;
+
+            if (select) {
+                select.innerHTML = types.map(t =>
+                    `<option value="${this.escapeHtml(t.id)}"${t.id === current ? ' selected' : ''}>${this.escapeHtml(t.name)}</option>`
+                ).join('');
+                const updateDesc = () => {
+                    const t = types.find(x => x.id === select.value);
+                    if (desc && t) {
+                        desc.textContent = `${t.description}（资料字段：${(t.profileFields || []).map(f => f.label).join('、') || '无'}；默认栏目：${(t.defaultCategories || []).join('、') || '无'}）`;
+                    }
+                };
+                select.onchange = updateDesc;
+                updateDesc();
+            }
+
+            // 最近一次切换记录
+            const lastEl = document.getElementById('forum-type-last');
+            if (lastEl) {
+                try {
+                    const curResp = await fetch('/api/forum-type');
+                    const curData = await curResp.json();
+                    const last = curData && curData.lastSwitch;
+                    lastEl.textContent = last
+                        ? `最近切换：${last.from} → ${last.to}（${last.at}），备份位置：${last.backupPath}`
+                        : '尚未切换过类型';
+                } catch (_) { /* ignore */ }
+            }
+        } catch (error) {
+            console.error('加载论坛类型失败:', error);
+            this.showNotification('加载论坛类型失败: ' + error.message, 'error');
+        }
+    },
+
+    // 切换论坛类型（先全量备份再切换）
+    switchForumType: async function() {
+        const select = document.getElementById('forum-type-select');
+        if (!select) return;
+        const target = select.value;
+        const types = this.state.forumTypes || [];
+        const targetType = types.find(t => t.id === target);
+        if (target === this.state.currentForumType) {
+            this.showNotification('当前已是该论坛类型', 'info');
+            return;
+        }
+        if (!targetType) return;
+        const seedEl = document.getElementById('forum-type-seed');
+        const seedCategories = !!(seedEl && seedEl.checked);
+
+        const ok = confirm(
+            `确定将论坛类型切换为「${targetType.name}」吗？\n\n` +
+            '· 系统会先将全部数据库集合与配置备份到 ~/school-forum-backups/\n' +
+            '· 备份成功后才修改配置并立即生效\n' +
+            '· 已有帖子/用户数据不会被删除，但新用户注册将按新类型的资料字段收集'
+        );
+        if (!ok) return;
+
+        try {
+            const response = await this.fetchWithTimeout('/admin/forum-type/switch', {
+                method: 'POST',
+                body: JSON.stringify({ type: target, seedCategories })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || '切换失败');
+            }
+            this.showNotification(
+                `已切换为「${targetType.name}」，备份位于：${data.backupPath}` +
+                (data.seededCategories ? `（已创建 ${data.seededCategories} 个默认栏目）` : ''),
+                'success', 6000
+            );
+            this.loadForumTypes();
+        } catch (error) {
+            console.error('切换论坛类型失败:', error);
+            this.showNotification('切换失败: ' + error.message, 'error', 6000);
+        }
+    },
+
     loadConfig: async function() {
         try {
             const response = await this.fetchWithTimeout(`/admin/config?adminId=${this.state.currentAdmin.id}`);

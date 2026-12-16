@@ -14,7 +14,8 @@ const profileManager = {
     followerCount: 0, // 粉丝数
     isCurrentUser: false, // 是否是当前用户的个人主页
     isBlocked: false, // 当前用户是否拉黑了该用户
-    isBlockedBy: false // 该用户是否拉黑了当前用户
+    isBlockedBy: false, // 该用户是否拉黑了当前用户
+    forumFields: [] // 当前论坛类型的资料字段定义
   },
 
   // DOM元素
@@ -47,6 +48,7 @@ const profileManager = {
   // 初始化
   init: function() {
     this.initializeMarkdownRenderer();
+    this.loadForumInfo();
     this.getUserIdFromURL();
     if (this.state.userId) {
       this.loadUserProfile();
@@ -106,6 +108,18 @@ const profileManager = {
       console.error('初始化 markdown 渲染器失败:', error);
       this.state.md = null;
     }
+  },
+
+  // 加载当前论坛类型的资料字段定义（用于展示非校园类型动态字段）
+  loadForumInfo: function() {
+    fetch('/api/forum-type')
+      .then(function(r){ return r.json(); })
+      .then((data) => {
+        if (data && data.success && data.forum) {
+          this.state.forumFields = data.forum.profileFields || [];
+        }
+      })
+      .catch(function(){ /* ignore */ });
   },
 
   // 从URL获取用户ID
@@ -207,10 +221,24 @@ const profileManager = {
       `${utils.escapeHtml(user.username)} <span style="color: #dc2626; margin-left: 8px; font-size: 14px;">管理员</span>` :
       utils.escapeHtml(user.username);
     
-    // 渲染班级信息
-    const gradeDisplay = user.grade === "已毕业" ? 
-      `已毕业 · ${user.school} ${user.enrollmentYear}级 ${user.className}` :
-      `${user.school} · ${user.grade} ${user.className}`;
+    // 渲染班级信息（校园类型）；非校园类型展示 profileExtra 动态字段
+    let gradeDisplay;
+    if (user.school || user.grade || user.className) {
+      gradeDisplay = user.grade === "已毕业" ?
+        `已毕业 · ${user.school} ${user.enrollmentYear}级 ${user.className}` :
+        `${user.school} · ${user.grade} ${user.className}`;
+    } else {
+      const extra = user.profileExtra || {};
+      const fields = this.state.forumFields || [];
+      const parts = [];
+      fields.filter(f => !f.legacy).forEach(f => {
+        if (extra[f.key]) parts.push(`${f.label}：${extra[f.key]}`);
+      });
+      Object.keys(extra).forEach(k => {
+        if (!fields.some(f => f.key === k) && extra[k]) parts.push(`${k}：${extra[k]}`);
+      });
+      gradeDisplay = parts.join(' · ') || '社区成员';
+    }
     this.dom.profileClass.textContent = gradeDisplay;
     
     // 渲染性别

@@ -2,6 +2,7 @@ const {
   generateErrorResponse,
   generateSuccessResponse
 } = require('../utils/validationUtils');
+const { describeForumType, isValidForumType } = require('../config/forumTypes');
 const { readConfig, addAdmin, removeAdmin, updateConfig } = require('../utils/configUtils');
 const logger = require('../utils/logger');
 const { getAdminUsers } = require('../config/constants');
@@ -50,13 +51,16 @@ const configController = {
       const config = readConfig();
       
       // 只返回前端需要的非敏感配置
+      const forumType = isValidForumType(config.forum?.type) ? config.forum.type : 'campus';
       const publicConfig = {
         contentLimits: config.contentLimits,
         upload: {
           maxFiles: config.upload?.maxFiles,
           maxFileSize: config.upload?.maxFileSize,
           allowedTypes: config.upload?.allowedTypes
-        }
+        },
+        // 当前论坛类型定义（前端按类型渲染资料字段/文案）
+        forum: describeForumType(forumType, config.forum?.siteName)
       };
       
       res.json(generateSuccessResponse({ config: publicConfig }));

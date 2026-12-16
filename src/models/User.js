@@ -157,21 +157,32 @@ const UserSchema = new Schema({
     trim: true,
     lowercase: true
   },
+  // 校园论坛专用字段：非校园类型（tech/community）不收集，允许为空；
+  // 是否必填由控制器按当前论坛类型校验。
   school: {
     type: String,
-    required: true
+    required: false,
+    default: ''
   },
   enrollmentYear: {
     type: Number,
-    required: true
+    required: false,
+    default: 0
   },
   className: {
     type: String,
-    required: true
+    required: false,
+    default: ''
   },
   grade: {
     type: String,
-    required: true
+    required: false,
+    default: ''
+  },
+  // 非校园论坛类型的动态资料字段（键由当前论坛类型的 profileFields 定义）
+  profileExtra: {
+    type: Object,
+    default: {}
   },
   avatar: {
     type: String,
