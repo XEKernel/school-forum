@@ -1,0 +1,929 @@
+/* ============================================================
+   校园论坛 · Web 视觉重写层（theme.css）
+   置于 style.css / 各页面 CSS 之后加载。只覆盖皮肤与动效，不改结构。
+   1) 论坛类型配色：html[data-forum-type=campus|tech|community]
+   2) 统一视觉：直角网格 / 细边框 / 克制阴影 / 清晰排版
+   3) 全局动效：页面与卡片入场、hover、弹窗、下拉、Toast
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   0. 设计令牌
+   ------------------------------------------------------------ */
+:root {
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+             "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --ui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --dur-1: 140ms;
+  --dur-2: 220ms;
+  --dur-3: 360ms;
+  --dur-4: 520ms;
+
+  --ui-shadow-1: 0 1px 2px rgba(15, 23, 42, .05);
+  --ui-shadow-2: 0 10px 26px rgba(15, 23, 42, .08);
+  --ui-shadow-3: 0 18px 48px rgba(15, 23, 42, .16);
+  --ui-ring: 0 0 0 3px var(--primary-light);
+}
+
+/* 论坛类型配色：浅色 */
+html[data-forum-type="campus"] {
+  --primary-color: #2b6cb0;
+  --primary-light: #e9f2fb;
+  --primary-dark: #1e4e79;
+  --secondary-color: #1e4e79;
+  --info-color: #1971c2;
+  --info-dark: #1864ab;
+  --background-light: #f3f5f8;
+  --brand-1: #183f63;
+  --brand-2: #22598f;
+  --brand-3: #2b6cb0;
+}
+
+html[data-forum-type="tech"] {
+  --primary-color: #0f766e;
+  --primary-light: #e3f5f2;
+  --primary-dark: #115e59;
+  --secondary-color: #134e4a;
+  --info-color: #0e7490;
+  --info-dark: #155e75;
+  --background-light: #f1f6f5;
+  --brand-1: #0b3d39;
+  --brand-2: #0d5f59;
+  --brand-3: #0f766e;
+}
+
+html[data-forum-type="community"] {
+  --primary-color: #b45309;
+  --primary-light: #fdf2e3;
+  --primary-dark: #92400e;
+  --secondary-color: #78350f;
+  --info-color: #c2410c;
+  --info-dark: #9a3412;
+  --background-light: #f8f5ef;
+  --brand-1: #5f2a07;
+  --brand-2: #8f3f08;
+  --brand-3: #b45309;
+}
+
+/* 论坛类型配色：暗色（重置基础底色 + 主色提亮） */
+html[data-theme="dark"][data-forum-type="campus"] {
+  --primary-color: #5a9bdd;
+  --primary-light: #1e2f42;
+  --primary-dark: #6fabe2;
+  --secondary-color: #4a7fa8;
+  --info-color: #60a5fa;
+  --info-dark: #1971c2;
+  --background-light: #0f172a;
+  --brand-1: #162a42;
+  --brand-2: #1d4266;
+  --brand-3: #24578a;
+  --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .30);
+  --ui-shadow-2: 0 10px 26px rgba(0, 0, 0, .45);
+  --ui-shadow-3: 0 18px 48px rgba(0, 0, 0, .60);
+  --ui-ring: 0 0 0 3px var(--primary-light);
+}
+
+html[data-theme="dark"][data-forum-type="tech"] {
+  --primary-color: #2dd4bf;
+  --primary-light: #123b36;
+  --primary-dark: #5eead4;
+  --secondary-color: #14b8a6;
+  --info-color: #22d3ee;
+  --info-dark: #0891b2;
+  --background-light: #0f172a;
+  --brand-1: #0c2f2c;
+  --brand-2: #0f4a45;
+  --brand-3: #0f5f58;
+  --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .30);
+  --ui-shadow-2: 0 10px 26px rgba(0, 0, 0, .45);
+  --ui-shadow-3: 0 18px 48px rgba(0, 0, 0, .60);
+  --ui-ring: 0 0 0 3px var(--primary-light);
+}
+
+html[data-theme="dark"][data-forum-type="community"] {
+  --primary-color: #fbbf24;
+  --primary-light: #3b2c12;
+  --primary-dark: #fcd34d;
+  --secondary-color: #f59e0b;
+  --info-color: #fdba74;
+  --info-dark: #ea580c;
+  --background-light: #0f172a;
+  --brand-1: #3a1c04;
+  --brand-2: #5a2b06;
+  --brand-3: #7a3a08;
+  --ui-shadow-1: 0 1px 2px rgba(0, 0, 0, .30);
+  --ui-shadow-2: 0 10px 26px rgba(0, 0, 0, .45);
+  --ui-shadow-3: 0 18px 48px rgba(0, 0, 0, .60);
+  --ui-ring: 0 0 0 3px var(--primary-light);
+}
+
+/* 关键帧 ---------------------------------------------------- */
+@keyframes ui-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-header-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes ui-modal-in {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ui-dropdown-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateX(24px) scale(.98); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes ui-pop {
+  from { opacity: 0; transform: scale(.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ------------------------------------------------------------
+   1. 基础排版
+   ------------------------------------------------------------ */
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  line-height: 1.65;
+  letter-spacing: .006em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--background-light);
+  background-image: radial-gradient(1100px 340px at 88% -140px, var(--primary-light), transparent 72%);
+  background-repeat: no-repeat;
+  animation: ui-page-in var(--dur-4) var(--ease-out) backwards;
+  transition: background-color .35s var(--ease-out), color .35s var(--ease-out);
+}
+
+::selection { background: var(--primary-color); color: #fff; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, .35);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-color);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+body a { transition: color var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
+
+/* ------------------------------------------------------------
+   2. 页眉
+   ------------------------------------------------------------ */
+header {
+  background: linear-gradient(120deg, var(--brand-1) 0%, var(--brand-2) 58%, var(--brand-3) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, .10);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .14);
+  padding: .55rem 0;
+  transition: background .45s var(--ease-out), box-shadow var(--dur-3) var(--ease-out);
+  animation: ui-header-in var(--dur-4) var(--ease-out) backwards;
+}
+
+.header-content { max-width: 1260px; }
+
+.logo a { gap: 11px; padding: 4px 0; }
+
+.logo i {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .20);
+  transition: transform var(--dur-3) var(--ease-out), background var(--dur-2);
+}
+
+.logo a:hover i {
+  transform: rotate(-6deg) scale(1.05);
+  background: rgba(255, 255, 255, .20);
+}
+
+.logo h1 { font-size: 20px; font-weight: 700; letter-spacing: .04em; }
+
+.header-search { max-width: 480px; }
+
+.search-box-wrapper {
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .18);
+  transition: background var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+
+.search-box-wrapper:focus-within {
+  background: rgba(255, 255, 255, .22);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .16);
+  transform: translateY(-1px);
+}
+
+.search-box-wrapper > i.fa-search { color: rgba(255, 255, 255, .85); }
+
+.search-btn {
+  background: rgba(255, 255, 255, .18);
+  border: 1px solid rgba(255, 255, 255, .22);
+  transition: background var(--dur-2), transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2);
+}
+.search-btn:hover {
+  background: rgba(255, 255, 255, .30);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+.search-btn:active { transform: translateY(0) scale(.98); }
+
+#user-actions { align-items: center; gap: 8px; }
+
+#user-actions button {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .22);
+  padding: 8px 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  transition: background var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2);
+}
+#user-actions button:hover {
+  background: rgba(255, 255, 255, .26);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+}
+#user-actions button:active { transform: translateY(0) scale(.98); }
+
+.header-icon-btn a {
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .22);
+  color: #fff;
+  border-radius: var(--radius-md);
+  transition: background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2);
+}
+.header-icon-btn a:hover {
+  background: rgba(255, 255, 255, .26);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .30);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .12);
+}
+.header-icon-btn .btn-label { color: rgba(255, 255, 255, .86); }
+
+.header-user-avatar { transition: transform var(--dur-2) var(--ease-out); }
+.header-user-avatar:hover { transform: translateY(-1px); }
+
+.header-user-dropdown {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--ui-shadow-2);
+}
+
+.header-user-avatar.active .header-user-dropdown {
+  animation: ui-dropdown-in var(--dur-2) var(--ease-out) backwards;
+}
+
+.header-menu-item {
+  transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), padding-left var(--dur-2) var(--ease-out);
+}
+.header-menu-item:hover { padding-left: 4px; }
+
+.search-history {
+  border: 1px solid var(--border-color);
+  box-shadow: var(--ui-shadow-2);
+  animation: ui-dropdown-in var(--dur-2) var(--ease-out) backwards;
+}
+
+/* ------------------------------------------------------------
+   3. 布局与卡片
+   ------------------------------------------------------------ */
+.container { max-width: 1220px; margin: 26px auto; padding: 0 24px; }
+
+.post-form-simple,
+.posts-section,
+.statistics-card,
+.guidelines-card,
+.category-sidebar-card,
+.post-form,
+.user-panel,
+.post,
+.profile-header,
+.settings-nav-card,
+.help-card,
+.favorites-posts-section,
+.following-section,
+.message-section,
+.notification-section,
+.chat-container,
+.category-content-card {
+  background: var(--background-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--ui-shadow-1);
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+
+.post-form-simple,
+.posts-section,
+.statistics-card,
+.guidelines-card,
+.category-sidebar-card,
+.post-form,
+.profile-header,
+.settings-nav-card,
+.help-card,
+.favorites-posts-section,
+.following-section,
+.message-section,
+.notification-section,
+.chat-container {
+  padding: 22px 24px;
+  margin-bottom: 18px;
+  animation: ui-fade-up var(--dur-3) var(--ease-out) backwards;
+}
+
+.sidebar > * { animation: ui-fade-up var(--dur-3) var(--ease-out) backwards; }
+.sidebar > *:nth-child(1) { animation-delay: 40ms; }
+.sidebar > *:nth-child(2) { animation-delay: 90ms; }
+.sidebar > *:nth-child(3) { animation-delay: 140ms; }
+.sidebar > *:nth-child(4) { animation-delay: 190ms; }
+
+.section-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--text-color);
+  position: relative;
+  padding-left: 12px;
+}
+
+.section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 1.05em;
+  background: var(--primary-color);
+}
+
+.section-title i { color: var(--primary-color); }
+
+/* 新帖引导卡 */
+.new-post-card {
+  border: 1px dashed var(--border-color);
+  background: var(--background-light);
+  transition: border-color var(--dur-2), background var(--dur-2);
+}
+.new-post-card:hover { border-color: var(--primary-color); background: var(--primary-light); }
+
+.new-post-btn {
+  background: linear-gradient(120deg, var(--brand-2), var(--brand-3));
+  color: #fff;
+  border: none;
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2), filter var(--dur-2);
+}
+.new-post-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .18);
+}
+.new-post-btn:active { transform: translateY(0) scale(.98); }
+
+/* ------------------------------------------------------------
+   4. 帖子卡片与评论
+   ------------------------------------------------------------ */
+.post {
+  animation: ui-card-in var(--dur-3) var(--ease-out) backwards;
+  padding: 22px 24px;
+}
+
+.post:hover {
+  border-color: var(--primary-color);
+  box-shadow: inset 3px 0 0 var(--primary-color), var(--ui-shadow-2);
+  transform: translateY(-2px);
+}
+
+.post:nth-child(1) { animation-delay: 30ms; }
+.post:nth-child(2) { animation-delay: 70ms; }
+.post:nth-child(3) { animation-delay: 110ms; }
+.post:nth-child(4) { animation-delay: 150ms; }
+.post:nth-child(5) { animation-delay: 190ms; }
+.post:nth-child(6) { animation-delay: 230ms; }
+.post:nth-child(7) { animation-delay: 270ms; }
+.post:nth-child(8) { animation-delay: 310ms; }
+
+.post-header { margin-bottom: 12px; }
+
+.post .avatar {
+  box-shadow: 0 0 0 2px var(--background-card), 0 0 0 3px var(--border-color);
+  transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.post:hover .avatar {
+  box-shadow: 0 0 0 2px var(--background-card), 0 0 0 3px var(--primary-color);
+  transform: scale(1.03);
+}
+
+.user-name-row h3 { font-weight: 700; letter-spacing: .01em; }
+.class-info { font-size: 12px; color: var(--text-muted); }
+.post-time { font-size: 12px; color: var(--text-muted); }
+
+.post .tag {
+  background: var(--primary-light);
+  color: var(--primary-color);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 1px 8px;
+  transition: background var(--dur-2), color var(--dur-2);
+}
+
+.post-content { line-height: 1.8; }
+.post-content h1, .post-content h2, .post-content h3 { letter-spacing: .01em; }
+.post-content img { transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-2); }
+.post-content img:hover { box-shadow: 0 10px 26px rgba(15, 23, 42, .18); }
+
+.post-content a, .comment-body a, .detail-content a, .comment-content a {
+  color: var(--primary-color);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-2) var(--ease-out);
+}
+.post-content a:hover, .comment-body a:hover, .detail-content a:hover, .comment-content a:hover {
+  text-decoration-color: currentColor;
+}
+
+.post-footer { margin-top: 12px; }
+
+.action-btn {
+  border: 1px solid transparent;
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
+              border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+  cursor: pointer;
+}
+.action-btn:hover {
+  background: var(--primary-light);
+  color: var(--primary-color);
+  border-color: var(--border-color);
+  transform: translateY(-1px);
+}
+.action-btn:active { transform: translateY(0) scale(.97); }
+.action-btn.active { color: var(--primary-color); }
+.action-btn.like-btn.active,
+.action-btn.favorite-btn.active { background: var(--primary-light); border-color: var(--primary-color); }
+
+/* 详情页 / 评论 */
+.comment-item,
+.comment {
+  border-left: 2px solid var(--border-color);
+  transition: border-color var(--dur-2) var(--ease-out), background var(--dur-2) var(--ease-out);
+}
+.comment-item:hover,
+.comment:hover { border-left-color: var(--primary-color); }
+
+.comment-item .avatar,
+.comments-list .avatar { transition: box-shadow var(--dur-2) var(--ease-out); }
+.comment-item:hover .avatar {
+  box-shadow: 0 0 0 2px var(--background-card), 0 0 0 3px var(--primary-color);
+}
+
+.comment-input-container,
+.comment-input-area,
+.comment-input {
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.comment-input-container:focus-within,
+.comment-input-area:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: var(--ui-ring);
+}
+
+/* ------------------------------------------------------------
+   5. 侧栏 / 分类 / 排序
+   ------------------------------------------------------------ */
+.statistics-card,
+.category-sidebar-card,
+.guidelines-card { border-top: 3px solid var(--primary-color); }
+
+.stat-title { font-size: 16px; font-weight: 700; letter-spacing: .01em; }
+
+.stat-item { transition: background var(--dur-2) var(--ease-out); }
+.stat-item:hover { background: var(--background-hover); }
+
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--primary-color);
+}
+
+.category-sidebar-list .category-item,
+.sidebar-categories .category-item {
+  transition: background var(--dur-2) var(--ease-out), padding-left var(--dur-2) var(--ease-out);
+}
+.category-sidebar-list .category-item:hover,
+.sidebar-categories .category-item:hover {
+  background: var(--primary-light);
+  padding-left: 4px;
+}
+
+.category-nav-bar { gap: 8px; }
+
+.category-nav-item {
+  border: 1px solid var(--border-color);
+  background: var(--background-card);
+  color: var(--text-color);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
+              border-color var(--dur-2), transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2);
+}
+.category-nav-item:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+  box-shadow: var(--ui-shadow-1);
+}
+.category-nav-item.active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, .14);
+}
+
+.sort-btn {
+  border: 1px solid transparent;
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2), border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+}
+.sort-btn:hover { color: var(--primary-color); background: var(--primary-light); border-color: var(--border-color); }
+.sort-btn.active {
+  background: var(--primary-color);
+  color: #fff;
+  border-color: var(--primary-color);
+}
+
+/* 筛选 tab / 按钮 */
+.filter-btn,
+.follow-tab-btn,
+.following-tabs button,
+.tab {
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
+              border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+}
+.filter-btn:hover,
+.follow-tab-btn:hover { color: var(--primary-color); border-color: var(--primary-color); transform: translateY(-1px); }
+.filter-btn.active,
+.follow-tab-btn.active {
+  background: var(--primary-color);
+  color: #fff;
+  border-color: var(--primary-color);
+}
+
+/* ------------------------------------------------------------
+   6. 按钮
+   ------------------------------------------------------------ */
+.login-button,
+.post-button,
+.btn-primary,
+.btn-save,
+.submit-btn,
+.settings-button.primary,
+.chat-action-btn,
+.follow-btn {
+  background: linear-gradient(120deg, var(--brand-2), var(--brand-3));
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  letter-spacing: .02em;
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), filter var(--dur-2);
+}
+
+.login-button:hover,
+.post-button:hover,
+.btn-primary:hover,
+.btn-save:hover,
+.submit-btn:hover,
+.settings-button.primary:hover,
+.chat-action-btn:hover,
+.follow-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .18);
+}
+
+.login-button:active,
+.post-button:active,
+.btn-primary:active,
+.btn-save:active,
+.submit-btn:active,
+.settings-button:active,
+.chat-action-btn:active,
+.follow-btn:active { transform: translateY(0) scale(.985); }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------
+   7. 表单
+   ------------------------------------------------------------ */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="search"],
+textarea,
+select {
+  border-color: var(--border-color);
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), background var(--dur-2);
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--primary-color);
+  box-shadow: var(--ui-ring);
+  outline: none;
+}
+
+.search-box-wrapper input:focus,
+.search-box-wrapper input[type="text"]:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------
+   8. 弹窗 / 提示 / 加载
+   ------------------------------------------------------------ */
+.modal { animation: ui-fade-in .2s ease backwards; }
+
+.modal-content,
+.deletion-modal-content,
+.favorite-tag-modal,
+.follow-list-modal-content,
+.tag-modal,
+.dialog-content {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--ui-shadow-3);
+  animation: ui-modal-in var(--dur-3) var(--ease-out) backwards;
+}
+
+.modal-header h2,
+.modal-header h3 { letter-spacing: .01em; }
+
+.notification-message {
+  animation: ui-toast-in var(--dur-3) var(--ease-out) backwards;
+  border-radius: var(--radius-md);
+  box-shadow: var(--ui-shadow-2);
+}
+.notification-message .notification-progress { background: var(--primary-color); }
+
+/* 下拉层 */
+.search-history,
+.tag-select-menu,
+.menu-dropdown,
+.dropdown-menu { animation: ui-dropdown-in var(--dur-2) var(--ease-out) backwards; }
+
+/* ------------------------------------------------------------
+   9. 登录页
+   ------------------------------------------------------------ */
+.login-container {
+  background-color: var(--background-light);
+  background-image: radial-gradient(1000px 400px at 15% -90px, var(--primary-light), transparent 70%),
+                    radial-gradient(900px 380px at 92% 108%, var(--primary-light), transparent 70%);
+  background-repeat: no-repeat;
+  font-family: var(--ui-font);
+}
+
+.login-wrapper {
+  background: var(--background-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--ui-shadow-3);
+  animation: ui-card-in var(--dur-3) var(--ease-out) backwards;
+}
+
+.login-welcome {
+  background: linear-gradient(150deg, var(--brand-1) 0%, var(--brand-2) 55%, var(--brand-3) 100%);
+}
+
+.welcome-icon {
+  border-radius: 0;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .22);
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.login-wrapper:hover .welcome-icon { transform: translateY(-3px); }
+
+.login-form-area { background: var(--background-card); }
+.form-title { font-weight: 700; letter-spacing: .01em; }
+.form-subtitle { color: var(--text-light); }
+
+.form-tabs {
+  background: var(--background-light);
+  border: 1px solid var(--border-color);
+}
+
+.tab-btn {
+  border-radius: var(--radius-md);
+  transition: color var(--dur-2) var(--ease-out), background var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.tab-btn.active {
+  background: var(--background-card);
+  color: var(--primary-color);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .10);
+}
+
+.form-section.active { animation: ui-fade-up var(--dur-3) var(--ease-out) backwards; }
+
+.qr-login-box #qr-login-image {
+  animation: ui-pop var(--dur-3) var(--ease-out) backwards;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--ui-shadow-1);
+}
+
+.qq-login-btn,
+.social-login-btn {
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-2), background var(--dur-2);
+}
+.qq-login-btn:hover,
+.social-login-btn:hover { transform: translateY(-1px); box-shadow: var(--ui-shadow-1); }
+
+/* ------------------------------------------------------------
+   10. 个人主页 / 设置 / 消息 / 收藏 / 关注 等
+   ------------------------------------------------------------ */
+.profile-header { border-top: 3px solid var(--primary-color); }
+
+.profile-avatar,
+.user-avatar,
+.clickable-avatar {
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.profile-avatar:hover,
+.user-avatar:hover,
+.clickable-avatar:hover { transform: scale(1.04); }
+
+.profile-post,
+.follow-list-item,
+.following-user-card,
+.user-info-card,
+.notification-item,
+.conversation-item,
+.favorite-item,
+.post-card {
+  transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.profile-post:hover,
+.follow-list-item:hover,
+.following-user-card:hover,
+.notification-item:hover,
+.conversation-item:hover,
+.favorite-item:hover,
+.post-card:hover {
+  background: var(--background-hover);
+}
+
+.favorites-section, .profile-post {
+  border-color: var(--border-color);
+  transition: border-color var(--dur-2), box-shadow var(--dur-2);
+}
+.favorites-section:hover { border-color: var(--primary-color); }
+
+/* 设置导航 */
+.nav-item a {
+  border-left: 2px solid transparent;
+  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), border-color var(--dur-2), padding-left var(--dur-2);
+}
+.nav-item a:hover { padding-left: 19px; }
+.nav-item.active a {
+  border-left-color: var(--primary-color);
+  background: var(--primary-light);
+  color: var(--primary-color);
+}
+.settings-content { border-color: var(--border-color); }
+
+/* 分类卡片 */
+.category-card {
+  border: 1px solid var(--border-color);
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2), border-color var(--dur-2);
+}
+.category-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-color);
+  box-shadow: var(--ui-shadow-2);
+}
+
+/* 消息气泡 / 会话 */
+.message-bubble,
+.message-content {
+  transition: background var(--dur-2), color var(--dur-2);
+}
+.conversation-item.active,
+.conversation-item:hover {
+  border-color: var(--primary-color);
+}
+
+/* 输入/搜索栏（非页眉） */
+.search-bar-wrapper,
+.search-input-wrapper,
+.favorites-search,
+.search-container {
+  transition: border-color var(--dur-2), box-shadow var(--dur-2);
+}
+.search-bar-wrapper:focus-within,
+.search-input-wrapper:focus-within,
+.favorites-search:focus-within,
+.search-container:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: var(--ui-ring);
+}
+
+/* 返回按钮等小型次要按钮 */
+.back-button,
+.back-button-container a,
+.btn-cancel,
+.btn-secondary,
+.back-btn,
+.view-profile-btn,
+.load-more-btn {
+  transition: background var(--dur-2), color var(--dur-2), border-color var(--dur-2), transform var(--dur-1) var(--ease-out);
+}
+.back-button:hover,
+.back-button-container a:hover,
+.btn-cancel:hover,
+.btn-secondary:hover,
+.back-btn:hover,
+.view-profile-btn:hover,
+.load-more-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------------------------------------
+   11. 响应式
+   ------------------------------------------------------------ */
+@media (max-width: 768px) {
+  .container { padding: 0 12px; margin: 16px auto; }
+  .post-form-simple,
+  .posts-section,
+  .statistics-card,
+  .guidelines-card,
+  .category-sidebar-card,
+  .post-form,
+  .profile-header,
+  .settings-nav-card,
+  .help-card,
+  .favorites-posts-section,
+  .following-section,
+  .message-section,
+  .notification-section,
+  .chat-container { padding: 16px; }
+  .post { padding: 16px; }
+  .header-content { padding: 0 12px; }
+  .logo h1 { font-size: 17px; }
+  .header-search { margin: 0 10px; }
+  .login-form-area { padding: 32px 22px; }
+  .login-welcome { padding: 40px 24px; }
+}
+
+/* ------------------------------------------------------------
+   12. 减少动态效果
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

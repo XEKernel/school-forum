@@ -1,0 +1,128 @@
+/* ============================================================
+   移动端 Web（m-*.html）主题补充：论坛类型配色 + 轻动效
+   在 css/m-app.css 之后加载
+   ============================================================ */
+
+/* 论坛类型配色（浅色） */
+html[data-forum-type="campus"] {
+  --m-primary: #2b6cb0;
+  --m-primary-dark: #245a94;
+  --m-primary-light: #e9f2fb;
+  --m-accent: #1971c2;
+}
+
+html[data-forum-type="tech"] {
+  --m-primary: #0f766e;
+  --m-primary-dark: #115e59;
+  --m-primary-light: #e3f5f2;
+  --m-accent: #0e7490;
+}
+
+html[data-forum-type="community"] {
+  --m-primary: #b45309;
+  --m-primary-dark: #92400e;
+  --m-primary-light: #fdf2e3;
+  --m-accent: #c2410c;
+}
+
+/* 论坛类型配色（暗色） */
+html[data-theme="dark"][data-forum-type="campus"] {
+  --m-primary: #5a9bdd;
+  --m-primary-dark: #6fabe2;
+  --m-primary-light: #1e2f42;
+  --m-accent: #60a5fa;
+}
+
+html[data-theme="dark"][data-forum-type="tech"] {
+  --m-primary: #2dd4bf;
+  --m-primary-dark: #5eead4;
+  --m-primary-light: #123b36;
+  --m-accent: #22d3ee;
+}
+
+html[data-theme="dark"][data-forum-type="community"] {
+  --m-primary: #fbbf24;
+  --m-primary-dark: #fcd34d;
+  --m-primary-light: #3b2c12;
+  --m-accent: #fdba74;
+}
+
+/* 动效 */
+@keyframes m-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes m-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes m-pop {
+  from { opacity: 0; transform: scale(.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes m-dropdown-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.m-appbar { animation: m-dropdown-in .32s var(--m-ease) backwards; }
+.m-content { animation: m-page-in .4s var(--m-ease) backwards; }
+.m-tabbar { animation: m-rise .35s var(--m-ease) backwards; }
+
+/* 卡片/帖子入场（错峰） */
+.m-post,
+.m-card { animation: m-rise .34s var(--m-ease) backwards; }
+.m-post:nth-child(1), .m-card:nth-child(1) { animation-delay: 20ms; }
+.m-post:nth-child(2), .m-card:nth-child(2) { animation-delay: 50ms; }
+.m-post:nth-child(3), .m-card:nth-child(3) { animation-delay: 80ms; }
+.m-post:nth-child(4), .m-card:nth-child(4) { animation-delay: 110ms; }
+.m-post:nth-child(5), .m-card:nth-child(5) { animation-delay: 140ms; }
+.m-post:nth-child(6), .m-card:nth-child(6) { animation-delay: 170ms; }
+
+/* 卡片细描边 & 轻交互 */
+.m-post,
+.m-card {
+  border: 1px solid var(--m-border);
+}
+
+.m-chip,
+.m-act,
+.m-btn,
+.m-tab,
+.m-iconbtn,
+.m-tab-fab,
+.m-fab {
+  transition: background .22s var(--m-ease), color .22s var(--m-ease),
+              transform .14s var(--m-ease), border-color .22s, box-shadow .2s;
+}
+
+.m-chip:active,
+.m-btn:active,
+.m-act:active,
+.m-tab:active,
+.m-iconbtn:active { transform: scale(.96); }
+
+.m-tab-fab,
+.m-fab { animation: m-pop .34s var(--m-ease) backwards; }
+.m-tab-fab:active,
+.m-fab:active { transform: scale(.92); }
+
+.m-post .m-avatar,
+.m-avatar { transition: transform .2s var(--m-ease); }
+.m-post:active .m-avatar { transform: scale(1.04); }
+
+/* 空态 / 弹层 */
+.m-empty { animation: m-pop .3s ease backwards; }
+.m-sheet,
+.m-modal,
+.m-dialog,
+.m-menu { animation: m-dropdown-in .24s var(--m-ease) backwards; }
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: .001ms !important;
+  }
+}
